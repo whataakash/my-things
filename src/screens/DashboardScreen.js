@@ -2,6 +2,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -60,8 +61,17 @@ export default function DashboardScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Text style={styles.greeting}>{getGreeting()}</Text>
-        <Text style={typography.headline}>My Things</Text>
+        <View style={styles.topBar}>
+          <Image
+            source={require('../../assets/my-things-logo.jpg')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
+          <View>
+            <Text style={styles.greeting}>{getGreeting()}</Text>
+            <Text style={typography.headline}>My Things</Text>
+          </View>
+        </View>
 
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
@@ -150,6 +160,16 @@ export default function DashboardScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surface },
   scroll: { padding: spacing.md, paddingBottom: 96 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  logo: {
+    width: 44,
+    height: 36,
+    borderRadius: radius.sm,
+  },
   greeting: { ...typography.bodyMd, marginBottom: 2 },
   statsRow: {
     flexDirection: 'row',
