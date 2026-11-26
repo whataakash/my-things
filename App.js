@@ -14,12 +14,15 @@ export default function App() {
   useEffect(() => {
     let mounted = true;
     async function init() {
-      await Promise.all([
-        getDatabase(),
-        setupNotifications(),
-        new Promise((resolve) => setTimeout(resolve, 1100)),
-      ]);
-      if (mounted) setReady(true);
+      try {
+        await Promise.allSettled([
+          getDatabase(),
+          setupNotifications(),
+          new Promise((resolve) => setTimeout(resolve, 1100)),
+        ]);
+      } finally {
+        if (mounted) setReady(true);
+      }
     }
     init();
     return () => {
@@ -32,7 +35,7 @@ export default function App() {
       <View style={styles.splash}>
         <StatusBar style="dark" />
         <Image
-          source={require('./assets/my-things-logo.jpg')}
+          source={require('./assets/logo-mythings.jpg')}
           style={styles.splashLogo}
           resizeMode="contain"
         />

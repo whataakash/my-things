@@ -31,9 +31,11 @@ export async function createProduct(product) {
   const result = await db.runAsync(
     `INSERT INTO products (
       name, brand, category, model_number, purchase_date, purchase_price,
-      warranty_months, warranty_expiry_date, notes, invoice_uri, invoice_type,
-      invoice_name, notification_ids, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      warranty_months, warranty_expiry_date, notes, product_image_uri,
+      invoice_uri, invoice_type, invoice_name,
+      warranty_doc_uri, warranty_doc_type, warranty_doc_name, warranty_url,
+      notification_ids, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       product.name,
       product.brand || '',
@@ -44,9 +46,14 @@ export async function createProduct(product) {
       product.warranty_months ?? null,
       product.warranty_expiry_date || '',
       product.notes || '',
+      product.product_image_uri || '',
       product.invoice_uri || '',
       product.invoice_type || '',
       product.invoice_name || '',
+      product.warranty_doc_uri || '',
+      product.warranty_doc_type || '',
+      product.warranty_doc_name || '',
+      product.warranty_url || '',
       JSON.stringify(product.notification_ids || []),
       now,
       now,
@@ -62,8 +69,9 @@ export async function updateProduct(id, product) {
     `UPDATE products SET
       name = ?, brand = ?, category = ?, model_number = ?, purchase_date = ?,
       purchase_price = ?, warranty_months = ?, warranty_expiry_date = ?, notes = ?,
-      invoice_uri = ?, invoice_type = ?, invoice_name = ?, notification_ids = ?,
-      updated_at = ?
+      product_image_uri = ?, invoice_uri = ?, invoice_type = ?, invoice_name = ?,
+      warranty_doc_uri = ?, warranty_doc_type = ?, warranty_doc_name = ?,
+      warranty_url = ?, notification_ids = ?, updated_at = ?
     WHERE id = ?`,
     [
       product.name,
@@ -75,9 +83,14 @@ export async function updateProduct(id, product) {
       product.warranty_months ?? null,
       product.warranty_expiry_date || '',
       product.notes || '',
+      product.product_image_uri || '',
       product.invoice_uri || '',
       product.invoice_type || '',
       product.invoice_name || '',
+      product.warranty_doc_uri || '',
+      product.warranty_doc_type || '',
+      product.warranty_doc_name || '',
+      product.warranty_url || '',
       JSON.stringify(product.notification_ids || []),
       now,
       id,

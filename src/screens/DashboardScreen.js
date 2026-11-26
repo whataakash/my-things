@@ -63,7 +63,7 @@ export default function DashboardScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.topBar}>
           <Image
-            source={require('../../assets/my-things-logo.jpg')}
+            source={require('../../assets/logo-mythings.jpg')}
             style={styles.logo}
             resizeMode="contain"
           />

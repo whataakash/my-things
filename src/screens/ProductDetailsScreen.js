@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -24,6 +25,34 @@ function DetailRow({ label, value }) {
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
       <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
+function DocumentCard({ title, uri, type, name, emptyText, onOpen }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {uri ? (
+        <View>
+          {type === 'image' ? (
+            <Image source={{ uri }} style={styles.invoiceImage} />
+          ) : (
+            <View style={styles.pdfBox}>
+              <Ionicons name="document-text-outline" size={28} color={colors.primary} />
+              <Text style={styles.pdfName} numberOfLines={1}>
+                {name || 'Document'}
+              </Text>
+            </View>
+          )}
+          <TouchableOpacity style={styles.tonalBtn} onPress={onOpen}>
+            <Ionicons name="open-outline" size={18} color={colors.onPrimaryContainer} />
+            <Text style={styles.tonalBtnText}>Open {title}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <Text style={typography.bodySm}>{emptyText}</Text>
+      )}
     </View>
   );
 }
@@ -51,18 +80,27 @@ export default function ProductDetailsScreen({ navigation, route }) {
     }, [productId])
   );
 
-  async function handleOpenInvoice() {
+  async function handleOpenFile(uri, type) {
     try {
-      await openInvoiceFile(product.invoice_uri, product.invoice_type);
+      await openInvoiceFile(uri, type);
     } catch (err) {
-      Alert.alert('Cannot Open Invoice', err.message || 'Failed to open file.');
+      Alert.alert('Cannot Open File', err.message || 'Failed to open file.');
+    }
+  }
+
+  async function handleOpenUrl(rawUrl) {
+    const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Invalid Link', 'Could not open this warranty URL.');
     }
   }
 
   function handleDelete() {
     Alert.alert(
       'Delete Product',
-      `Remove "${product.name}" and its saved invoice?`,
+      `Remove "${product.name}" and its saved files?`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -70,7 +108,9 @@ export default function ProductDetailsScreen({ navigation, route }) {
           style: 'destructive',
           onPress: async () => {
             await cancelProductNotifications(product.notification_ids);
+            deleteInvoiceFile(product.product_image_uri);
             deleteInvoiceFile(product.invoice_uri);
+            deleteInvoiceFile(product.warranty_doc_uri);
             await deleteProduct(product.id);
             navigation.goBack();
           },
@@ -102,12 +142,19 @@ export default function ProductDetailsScreen({ navigation, route }) {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
-        <Text style={typography.headline}>{product.name}</Text>
-        <Text style={styles.meta}>
-          {[product.brand, product.category].filter(Boolean).join(' • ') || 'Uncategorized'}
-        </Text>
-        <View style={styles.badgeWrap}>
-          <StatusBadge status={warranty.status} label={warranty.label} />
+        <View style={styles.headerRow}>
+          {product.product_image_uri ? (
+            <Image source={{ uri: product.product_image_uri }} style={styles.productPhoto} />
+          ) : null}
+          <View style={styles.headerInfo}>
+            <Text style={typography.headline}>{product.name}</Text>
+            <Text style={styles.meta}>
+              {[product.brand, product.category].filter(Boolean).join(' • ') || 'Uncategorized'}
+            </Text>
+            <View style={styles.badgeWrap}>
+              <StatusBadge status={warranty.status} label={warranty.label} />
+            </View>
+          </View>
         </View>
       </View>
 
@@ -126,6 +173,15 @@ export default function ProductDetailsScreen({ navigation, route }) {
         />
         <DetailRow label="Expiry Date" value={formatDate(product.warranty_expiry_date)} />
         <DetailRow label="Remaining" value={daysText} />
+        {product.warranty_url ? (
+          <TouchableOpacity
+            style={[styles.tonalBtn, { marginTop: spacing.sm }]}
+            onPress={() => handleOpenUrl(product.warranty_url)}
+          >
+            <Ionicons name="link-outline" size={18} color={colors.onPrimaryContainer} />
+            <Text style={styles.tonalBtnText}>Open Warranty Link</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
 
       {product.notes ? (
@@ -135,29 +191,23 @@ export default function ProductDetailsScreen({ navigation, route }) {
         </View>
       ) : null}
 
-      <View style={styles.card}>
-        <Text style={styles.sectionTitle}>Invoice</Text>
-        {product.invoice_uri ? (
-          <View>
-            {product.invoice_type === 'image' ? (
-              <Image source={{ uri: product.invoice_uri }} style={styles.invoiceImage} />
-            ) : (
-              <View style={styles.pdfBox}>
-                <Ionicons name="document-text-outline" size={28} color={colors.primary} />
-                <Text style={styles.pdfName} numberOfLines={1}>
-                  {product.invoice_name || 'Invoice PDF'}
-                </Text>
-              </View>
-            )}
-            <TouchableOpacity style={styles.tonalBtn} onPress={handleOpenInvoice}>
-              <Ionicons name="open-outline" size={18} color={colors.onPrimaryContainer} />
-              <Text style={styles.tonalBtnText}>Open Invoice</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <Text style={typography.bodySm}>No invoice attached.</Text>
-        )}
-      </View>
+      <DocumentCard
+        title="Invoice"
+        uri={product.invoice_uri}
+        type={product.invoice_type}
+        name={product.invoice_name}
+        emptyText="No invoice attached."
+        onOpen={() => handleOpenFile(product.invoice_uri, product.invoice_type)}
+      />
+
+      <DocumentCard
+        title="Warranty Document"
+        uri={product.warranty_doc_uri}
+        type={product.warranty_doc_type}
+        name={product.warranty_doc_name}
+        emptyText="No warranty document attached."
+        onOpen={() => handleOpenFile(product.warranty_doc_uri, product.warranty_doc_type)}
+      />
 
       <View style={styles.actionsRow}>
         <TouchableOpacity
@@ -188,6 +238,14 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.md,
   },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  productPhoto: {
+    width: 68,
+    height: 68,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceContainer,
+  },
+  headerInfo: { flex: 1 },
   meta: { ...typography.bodyMd, marginTop: 4 },
   badgeWrap: { marginTop: spacing.sm },
   sectionTitle: { ...typography.titleMd, marginBottom: spacing.sm },

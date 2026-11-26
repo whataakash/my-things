@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, radius, spacing, typography } from '../theme/theme';
 import { formatDate, formatPrice, getWarrantyStatus } from '../utils/warranty';
 import StatusBadge from './StatusBadge';
@@ -22,13 +22,17 @@ export default function ProductCard({ product, onPress, showExpiryDate = false }
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
       <View style={styles.topRow}>
-        <View style={[styles.iconBox, warranty.status === 'expiring' && styles.iconBoxWarn]}>
-          <Ionicons
-            name={iconName}
-            size={22}
-            color={warranty.status === 'expiring' ? colors.warningText : colors.primary}
-          />
-        </View>
+        {product.product_image_uri ? (
+          <Image source={{ uri: product.product_image_uri }} style={styles.productThumb} />
+        ) : (
+          <View style={[styles.iconBox, warranty.status === 'expiring' && styles.iconBoxWarn]}>
+            <Ionicons
+              name={iconName}
+              size={22}
+              color={warranty.status === 'expiring' ? colors.warningText : colors.primary}
+            />
+          </View>
+        )}
         <View style={styles.info}>
           <View style={styles.titleRow}>
             <Text style={styles.name} numberOfLines={1}>
@@ -93,6 +97,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceContainer,
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  productThumb: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceContainer,
     marginRight: spacing.md,
   },
   iconBoxWarn: {

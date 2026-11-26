@@ -14,11 +14,15 @@ Notifications.setNotificationHandler({
 });
 
 export async function setupNotifications() {
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
-      name: 'Warranty Reminders',
-      importance: Notifications.AndroidImportance.DEFAULT,
-    });
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: 'Warranty Reminders',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    }
+  } catch {
+    // Ignore notification channel setup errors in Expo Go
   }
 }
 

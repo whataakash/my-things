@@ -93,5 +93,5 @@ export function formatPrice(price) {
   const num = Number(price);
   if (!price && price !== 0) return '';
   if (Number.isNaN(num)) return '';
-  return `$${num.toFixed(2)}`;
+  return `₹${num.toFixed(2)}`;
 }

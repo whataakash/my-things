@@ -32,6 +32,57 @@ import {
   parseDateString,
 } from '../utils/warranty';
 
+function AttachmentSection({ label, file, onPick, onRemove, includePdf = true }) {
+  return (
+    <View>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.attachRow}>
+        <TouchableOpacity
+          style={styles.attachBtn}
+          onPress={() => onPick(captureInvoicePhoto)}
+        >
+          <Ionicons name="camera-outline" size={18} color={colors.primary} />
+          <Text style={styles.attachText}>Camera</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.attachBtn}
+          onPress={() => onPick(pickInvoiceImage)}
+        >
+          <Ionicons name="image-outline" size={18} color={colors.primary} />
+          <Text style={styles.attachText}>Gallery</Text>
+        </TouchableOpacity>
+        {includePdf ? (
+          <TouchableOpacity
+            style={styles.attachBtn}
+            onPress={() => onPick(pickInvoicePdf)}
+          >
+            <Ionicons name="document-outline" size={18} color={colors.primary} />
+            <Text style={styles.attachText}>PDF / File</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {file ? (
+        <View style={styles.previewCard}>
+          {file.type === 'image' ? (
+            <Image source={{ uri: file.uri }} style={styles.thumb} />
+          ) : (
+            <View style={styles.pdfIcon}>
+              <Ionicons name="document-text-outline" size={24} color={colors.primary} />
+            </View>
+          )}
+          <Text style={styles.invoiceName} numberOfLines={1}>
+            {file.name}
+          </Text>
+          <TouchableOpacity onPress={onRemove}>
+            <Ionicons name="trash-outline" size={20} color={colors.error} />
+          </TouchableOpacity>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export default function AddProductScreen({ navigation, route }) {
   const productId = route.params?.productId;
   const isEditing = Boolean(productId);
@@ -46,9 +97,12 @@ export default function AddProductScreen({ navigation, route }) {
   const [expiryDate, setExpiryDate] = useState(
     calculateExpiryDate(getTodayString(), 12)
   );
+  const [warrantyUrl, setWarrantyUrl] = useState('');
   const [notes, setNotes] = useState('');
+  const [productImage, setProductImage] = useState(null);
   const [invoice, setInvoice] = useState(null);
-  const [originalInvoiceUri, setOriginalInvoiceUri] = useState('');
+  const [warrantyDoc, setWarrantyDoc] = useState(null);
+  const [originals, setOriginals] = useState({ image: '', invoice: '', doc: '' });
   const [existingNotifIds, setExistingNotifIds] = useState([]);
   const [saving, setSaving] = useState(false);
 
@@ -75,14 +129,29 @@ export default function AddProductScreen({ navigation, route }) {
           : ''
       );
       setExpiryDate(item.warranty_expiry_date || '');
+      setWarrantyUrl(item.warranty_url || '');
       setNotes(item.notes || '');
       setExistingNotifIds(item.notification_ids || []);
+      setOriginals({
+        image: item.product_image_uri || '',
+        invoice: item.invoice_uri || '',
+        doc: item.warranty_doc_uri || '',
+      });
+      if (item.product_image_uri) {
+        setProductImage({ uri: item.product_image_uri, type: 'image', name: 'Product Photo' });
+      }
       if (item.invoice_uri) {
-        setOriginalInvoiceUri(item.invoice_uri);
         setInvoice({
           uri: item.invoice_uri,
           type: item.invoice_type || 'image',
           name: item.invoice_name || 'Invoice',
+        });
+      }
+      if (item.warranty_doc_uri) {
+        setWarrantyDoc({
+          uri: item.warranty_doc_uri,
+          type: item.warranty_doc_type || 'pdf',
+          name: item.warranty_doc_name || 'Warranty Document',
         });
       }
     }
@@ -101,24 +170,24 @@ export default function AddProductScreen({ navigation, route }) {
     if (computed) setExpiryDate(computed);
   }
 
-  async function handleAttach(pickerFn) {
+  async function pickFileFor(current, originalUri, setter, pickerFn) {
     try {
       const picked = await pickerFn();
       if (!picked) return;
-      if (invoice?.uri && invoice.uri !== originalInvoiceUri) {
-        deleteInvoiceFile(invoice.uri);
+      if (current?.uri && current.uri !== originalUri) {
+        deleteInvoiceFile(current.uri);
       }
-      setInvoice(picked);
+      setter(picked);
     } catch (err) {
-      Alert.alert('Attachment Error', err.message || 'Could not attach invoice.');
+      Alert.alert('Attachment Error', err.message || 'Could not attach file.');
     }
   }
 
-  function handleRemoveInvoice() {
-    if (invoice?.uri && invoice.uri !== originalInvoiceUri) {
-      deleteInvoiceFile(invoice.uri);
+  function removeFileFor(current, originalUri, setter) {
+    if (current?.uri && current.uri !== originalUri) {
+      deleteInvoiceFile(current.uri);
     }
-    setInvoice(null);
+    setter(null);
   }
 
   async function handleSave() {
@@ -153,18 +222,29 @@ export default function AddProductScreen({ navigation, route }) {
         purchase_price: priceValue,
         warranty_months: warrantyMonths.trim() ? Number(warrantyMonths) : null,
         warranty_expiry_date: expiryDate.trim(),
+        warranty_url: warrantyUrl.trim(),
         notes: notes.trim(),
+        product_image_uri: productImage?.uri || '',
         invoice_uri: invoice?.uri || '',
         invoice_type: invoice?.type || '',
         invoice_name: invoice?.name || '',
+        warranty_doc_uri: warrantyDoc?.uri || '',
+        warranty_doc_type: warrantyDoc?.type || '',
+        warranty_doc_name: warrantyDoc?.name || '',
         notification_ids: existingNotifIds,
       };
 
       let savedId = productId;
       if (isEditing) {
         await updateProduct(productId, payload);
-        if (originalInvoiceUri && originalInvoiceUri !== payload.invoice_uri) {
-          deleteInvoiceFile(originalInvoiceUri);
+        if (originals.image && originals.image !== payload.product_image_uri) {
+          deleteInvoiceFile(originals.image);
+        }
+        if (originals.invoice && originals.invoice !== payload.invoice_uri) {
+          deleteInvoiceFile(originals.invoice);
+        }
+        if (originals.doc && originals.doc !== payload.warranty_doc_uri) {
+          deleteInvoiceFile(originals.doc);
         }
       } else {
         savedId = await createProduct(payload);
@@ -238,7 +318,7 @@ export default function AddProductScreen({ navigation, route }) {
           />
         </View>
         <View style={styles.half}>
-          <Text style={styles.label}>Price ($)</Text>
+          <Text style={styles.label}>Price (₹)</Text>
           <TextInput
             style={styles.input}
             placeholder="0.00"
@@ -289,48 +369,38 @@ export default function AddProductScreen({ navigation, route }) {
         </View>
       </View>
 
-      <Text style={styles.label}>Invoice Attachment</Text>
-      <View style={styles.attachRow}>
-        <TouchableOpacity
-          style={styles.attachBtn}
-          onPress={() => handleAttach(captureInvoicePhoto)}
-        >
-          <Ionicons name="camera-outline" size={18} color={colors.primary} />
-          <Text style={styles.attachText}>Camera</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.attachBtn}
-          onPress={() => handleAttach(pickInvoiceImage)}
-        >
-          <Ionicons name="image-outline" size={18} color={colors.primary} />
-          <Text style={styles.attachText}>Gallery</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.attachBtn}
-          onPress={() => handleAttach(pickInvoicePdf)}
-        >
-          <Ionicons name="document-outline" size={18} color={colors.primary} />
-          <Text style={styles.attachText}>PDF / File</Text>
-        </TouchableOpacity>
-      </View>
+      <Text style={styles.label}>Warranty Link (URL)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="https://manufacturer.com/warranty"
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+        value={warrantyUrl}
+        onChangeText={setWarrantyUrl}
+      />
 
-      {invoice ? (
-        <View style={styles.previewCard}>
-          {invoice.type === 'image' ? (
-            <Image source={{ uri: invoice.uri }} style={styles.thumb} />
-          ) : (
-            <View style={styles.pdfIcon}>
-              <Ionicons name="document-text-outline" size={24} color={colors.primary} />
-            </View>
-          )}
-          <Text style={styles.invoiceName} numberOfLines={1}>
-            {invoice.name}
-          </Text>
-          <TouchableOpacity onPress={handleRemoveInvoice}>
-            <Ionicons name="trash-outline" size={20} color={colors.error} />
-          </TouchableOpacity>
-        </View>
-      ) : null}
+      <AttachmentSection
+        label="Product Photo (shown as item icon)"
+        file={productImage}
+        includePdf={false}
+        onPick={(fn) => pickFileFor(productImage, originals.image, setProductImage, fn)}
+        onRemove={() => removeFileFor(productImage, originals.image, setProductImage)}
+      />
+
+      <AttachmentSection
+        label="Invoice Attachment"
+        file={invoice}
+        onPick={(fn) => pickFileFor(invoice, originals.invoice, setInvoice, fn)}
+        onRemove={() => removeFileFor(invoice, originals.invoice, setInvoice)}
+      />
+
+      <AttachmentSection
+        label="Warranty Document (PDF / Image)"
+        file={warrantyDoc}
+        onPick={(fn) => pickFileFor(warrantyDoc, originals.doc, setWarrantyDoc, fn)}
+        onRemove={() => removeFileFor(warrantyDoc, originals.doc, setWarrantyDoc)}
+      />
 
       <Text style={styles.label}>Notes</Text>
       <TextInput
