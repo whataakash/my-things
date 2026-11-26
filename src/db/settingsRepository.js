@@ -7,6 +7,8 @@ export const DEFAULT_SETTINGS = {
   remind1Day: true,
   storageDirectoryUri: '',
   themeMode: 'light',
+  userName: '',
+  onboardingCompleted: false,
 };
 
 export async function getSettings() {

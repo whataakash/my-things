@@ -6,17 +6,22 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from './src/db/database';
 import { getSettings } from './src/db/settingsRepository';
 import AppNavigator from './src/navigation/AppNavigator';
+import OnboardingScreen from './src/screens/OnboardingScreen';
 import { setupNotifications } from './src/services/notificationService';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { darkColors, lightColors, radius, spacing, typography } from './src/theme/theme';
 
-function MainApp() {
+function MainApp({ needsOnboarding, onOnboardingComplete }) {
   const { themeMode } = useTheme();
   return (
     <SafeAreaProvider>
       <NavigationContainer>
         <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
-        <AppNavigator />
+        {needsOnboarding ? (
+          <OnboardingScreen onComplete={onOnboardingComplete} />
+        ) : (
+          <AppNavigator />
+        )}
       </NavigationContainer>
     </SafeAreaProvider>
   );
@@ -25,6 +30,7 @@ function MainApp() {
 export default function App() {
   const [ready, setReady] = useState(false);
   const [initialMode, setInitialMode] = useState('light');
+  const [needsOnboarding, setNeedsOnboarding] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -38,6 +44,7 @@ export default function App() {
         ]);
         if (mounted && settingsResult.status === 'fulfilled') {
           setInitialMode(settingsResult.value.themeMode || 'light');
+          setNeedsOnboarding(!settingsResult.value.onboardingCompleted);
         }
       } finally {
         if (mounted) setReady(true);
@@ -69,7 +76,10 @@ export default function App() {
 
   return (
     <ThemeProvider initialMode={initialMode}>
-      <MainApp />
+      <MainApp
+        needsOnboarding={needsOnboarding}
+        onOnboardingComplete={() => setNeedsOnboarding(false)}
+      />
     </ThemeProvider>
   );
 }

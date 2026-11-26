@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -14,9 +15,19 @@ import EmptyState from '../components/EmptyState';
 import FloatingAddButton from '../components/FloatingAddButton';
 import ProductCard from '../components/ProductCard';
 import { getAllProducts } from '../db/productRepository';
+import { getSettings } from '../db/settingsRepository';
 import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing, typography } from '../theme/theme';
-import { getWarrantyStatus } from '../utils/warranty';
+import { CATEGORIES, getWarrantyStatus } from '../utils/warranty';
+
+const CATEGORY_ICONS = {
+  Electronics: 'laptop-outline',
+  Appliances: 'cafe-outline',
+  Audio: 'headset-outline',
+  Furniture: 'bed-outline',
+  Home: 'home-outline',
+  Other: 'cube-outline',
+};
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -30,6 +41,7 @@ export default function DashboardScreen({ navigation }) {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const [products, setProducts] = useState([]);
+  const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -39,8 +51,11 @@ export default function DashboardScreen({ navigation }) {
       async function load() {
         try {
           setError('');
-          const rows = await getAllProducts();
-          if (active) setProducts(rows);
+          const [rows, settings] = await Promise.all([getAllProducts(), getSettings()]);
+          if (active) {
+            setProducts(rows);
+            setUserName(settings.userName || '');
+          }
         } catch {
           if (active) setError('Could not load your products.');
         } finally {
@@ -72,7 +87,9 @@ export default function DashboardScreen({ navigation }) {
             resizeMode="contain"
           />
           <View>
-            <Text style={styles.greeting}>{getGreeting()}</Text>
+            <Text style={styles.greeting}>
+              {userName ? `${getGreeting()}, ${userName}` : getGreeting()}
+            </Text>
             <Text style={styles.headline}>My Things</Text>
           </View>
         </View>
@@ -114,6 +131,48 @@ export default function DashboardScreen({ navigation }) {
           </View>
         ) : (
           <>
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Categories</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Things', { category: 'All' })}>
+                  <Text style={styles.link}>See all ({products.length})</Text>
+                </TouchableOpacity>
+              </View>
+              <View style={styles.grid}>
+                {CATEGORIES.map((cat) => {
+                  const catItems = products.filter((p) => (p.category || 'Other') === cat);
+                  const expiringInCat = catItems.filter(
+                    (p) => getWarrantyStatus(p.warranty_expiry_date).status === 'expiring'
+                  ).length;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      style={styles.gridBox}
+                      activeOpacity={0.75}
+                      onPress={() => navigation.navigate('Things', { category: cat })}
+                    >
+                      <View style={styles.gridTop}>
+                        <View style={styles.gridIconWrap}>
+                          <Ionicons
+                            name={CATEGORY_ICONS[cat] || 'cube-outline'}
+                            size={20}
+                            color={colors.primary}
+                          />
+                        </View>
+                        {expiringInCat > 0 ? (
+                          <View style={styles.warnDot} />
+                        ) : null}
+                      </View>
+                      <Text style={styles.gridTitle}>{cat}</Text>
+                      <Text style={styles.gridCount}>
+                        {catItems.length} {catItems.length === 1 ? 'item' : 'items'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
             {expiringList.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
@@ -138,9 +197,6 @@ export default function DashboardScreen({ navigation }) {
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Recently Added</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('Things')}>
-                  <Text style={styles.link}>See all ({products.length})</Text>
-                </TouchableOpacity>
               </View>
               {recentList.map((item) => (
                 <ProductCard
@@ -203,6 +259,49 @@ const createStyles = (colors) =>
     },
     section: {
       marginBottom: spacing.lg,
+    },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: spacing.sm,
+    },
+    gridBox: {
+      width: '48.5%',
+      backgroundColor: colors.surfaceLowest,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.surfaceContainer,
+      padding: spacing.md,
+    },
+    gridTop: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    gridIconWrap: {
+      width: 38,
+      height: 38,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceContainer,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    warnDot: {
+      width: 8,
+      height: 8,
+      borderRadius: radius.full,
+      backgroundColor: colors.warningText,
+    },
+    gridTitle: {
+      ...typography.titleMd,
+      color: colors.onSurface,
+    },
+    gridCount: {
+      ...typography.bodySm,
+      color: colors.onSurfaceVariant,
+      marginTop: 2,
     },
     sectionHeader: {
       flexDirection: 'row',

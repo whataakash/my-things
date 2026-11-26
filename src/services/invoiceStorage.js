@@ -10,7 +10,7 @@ async function getTargetDir() {
   if (settings.storageDirectoryUri) {
     return new Directory(settings.storageDirectoryUri);
   }
-  const dir = new Directory(Paths.document, 'MyThings');
+  const dir = new Directory(Paths.document, 'my-things');
   if (!dir.exists) {
     dir.create({ intermediates: true, idempotent: true });
   }
@@ -31,7 +31,7 @@ async function saveToVault(sourceUri, originalName, fallbackExt = 'jpg') {
   const fileName = `invoice_${Date.now()}.${ext}`;
   const sourceFile = new File(sourceUri);
   const destFile = new File(dir, fileName);
-  sourceFile.copy(destFile);
+  await sourceFile.copy(destFile);
 
   return {
     uri: destFile.uri,
@@ -43,7 +43,19 @@ async function saveToVault(sourceUri, originalName, fallbackExt = 'jpg') {
 export async function pickStorageDirectory() {
   try {
     const dir = await Directory.pickDirectoryAsync();
-    return dir?.uri || null;
+    if (!dir?.uri) return null;
+    if (formatDirectoryLabel(dir.uri).toLowerCase() === 'my-things') {
+      return dir.uri;
+    }
+    try {
+      const subDir = new Directory(dir, 'my-things');
+      if (!subDir.exists) {
+        subDir.create({ intermediates: true, idempotent: true });
+      }
+      return subDir.uri;
+    } catch {
+      return dir.uri;
+    }
   } catch (err) {
     if (err?.message?.toLowerCase().includes('cancel')) {
       return null;
