@@ -5,6 +5,8 @@ export const DEFAULT_SETTINGS = {
   remind30Days: true,
   remind7Days: true,
   remind1Day: true,
+  storageDirectoryUri: '',
+  themeMode: 'light',
 };
 
 export async function getSettings() {
@@ -12,7 +14,11 @@ export async function getSettings() {
   const rows = await db.getAllAsync('SELECT key, value FROM settings');
   const saved = {};
   for (const row of rows) {
-    saved[row.key] = row.value === 'true';
+    if (typeof DEFAULT_SETTINGS[row.key] === 'boolean') {
+      saved[row.key] = row.value === 'true';
+    } else {
+      saved[row.key] = row.value;
+    }
   }
   return { ...DEFAULT_SETTINGS, ...saved };
 }
@@ -20,9 +26,13 @@ export async function getSettings() {
 export async function saveSettings(nextSettings) {
   const db = await getDatabase();
   for (const [key, value] of Object.entries(nextSettings)) {
+    const strValue =
+      typeof DEFAULT_SETTINGS[key] === 'boolean'
+        ? String(Boolean(value))
+        : String(value ?? '');
     await db.runAsync(
       'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
-      [key, String(Boolean(value))]
+      [key, strValue]
     );
   }
 }

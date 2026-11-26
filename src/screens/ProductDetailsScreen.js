@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -16,10 +16,11 @@ import StatusBadge from '../components/StatusBadge';
 import { deleteProduct, getProductById } from '../db/productRepository';
 import { deleteInvoiceFile, openInvoiceFile } from '../services/invoiceStorage';
 import { cancelProductNotifications } from '../services/notificationService';
-import { colors, radius, spacing, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing, typography } from '../theme/theme';
 import { formatDate, formatPrice, getWarrantyStatus } from '../utils/warranty';
 
-function DetailRow({ label, value }) {
+function DetailRow({ label, value, styles }) {
   if (!value) return null;
   return (
     <View style={styles.detailRow}>
@@ -29,7 +30,7 @@ function DetailRow({ label, value }) {
   );
 }
 
-function DocumentCard({ title, uri, type, name, emptyText, onOpen }) {
+function DocumentCard({ title, uri, type, name, emptyText, onOpen, colors, styles }) {
   return (
     <View style={styles.card}>
       <Text style={styles.sectionTitle}>{title}</Text>
@@ -51,13 +52,16 @@ function DocumentCard({ title, uri, type, name, emptyText, onOpen }) {
           </TouchableOpacity>
         </View>
       ) : (
-        <Text style={typography.bodySm}>{emptyText}</Text>
+        <Text style={styles.emptyText}>{emptyText}</Text>
       )}
     </View>
   );
 }
 
 export default function ProductDetailsScreen({ navigation, route }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const { productId } = route.params;
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -126,7 +130,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
   if (!product) {
     return (
       <View style={styles.center}>
-        <Text style={typography.bodyMd}>Product not found.</Text>
+        <Text style={styles.emptyText}>Product not found.</Text>
       </View>
     );
   }
@@ -147,7 +151,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
             <Image source={{ uri: product.product_image_uri }} style={styles.productPhoto} />
           ) : null}
           <View style={styles.headerInfo}>
-            <Text style={typography.headline}>{product.name}</Text>
+            <Text style={styles.headline}>{product.name}</Text>
             <Text style={styles.meta}>
               {[product.brand, product.category].filter(Boolean).join(' • ') || 'Uncategorized'}
             </Text>
@@ -160,9 +164,9 @@ export default function ProductDetailsScreen({ navigation, route }) {
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Purchase &amp; Product Info</Text>
-        <DetailRow label="Model Number" value={product.model_number} />
-        <DetailRow label="Purchase Date" value={formatDate(product.purchase_date)} />
-        <DetailRow label="Purchase Price" value={formatPrice(product.purchase_price)} />
+        <DetailRow label="Model Number" value={product.model_number} styles={styles} />
+        <DetailRow label="Purchase Date" value={formatDate(product.purchase_date)} styles={styles} />
+        <DetailRow label="Purchase Price" value={formatPrice(product.purchase_price)} styles={styles} />
       </View>
 
       <View style={styles.card}>
@@ -170,9 +174,10 @@ export default function ProductDetailsScreen({ navigation, route }) {
         <DetailRow
           label="Duration"
           value={product.warranty_months ? `${product.warranty_months} months` : ''}
+          styles={styles}
         />
-        <DetailRow label="Expiry Date" value={formatDate(product.warranty_expiry_date)} />
-        <DetailRow label="Remaining" value={daysText} />
+        <DetailRow label="Expiry Date" value={formatDate(product.warranty_expiry_date)} styles={styles} />
+        <DetailRow label="Remaining" value={daysText} styles={styles} />
         {product.warranty_url ? (
           <TouchableOpacity
             style={[styles.tonalBtn, { marginTop: spacing.sm }]}
@@ -187,7 +192,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
       {product.notes ? (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Notes</Text>
-          <Text style={typography.bodyMd}>{product.notes}</Text>
+          <Text style={styles.notesText}>{product.notes}</Text>
         </View>
       ) : null}
 
@@ -197,6 +202,8 @@ export default function ProductDetailsScreen({ navigation, route }) {
         type={product.invoice_type}
         name={product.invoice_name}
         emptyText="No invoice attached."
+        colors={colors}
+        styles={styles}
         onOpen={() => handleOpenFile(product.invoice_uri, product.invoice_type)}
       />
 
@@ -206,6 +213,8 @@ export default function ProductDetailsScreen({ navigation, route }) {
         type={product.warranty_doc_type}
         name={product.warranty_doc_name}
         emptyText="No warranty document attached."
+        colors={colors}
+        styles={styles}
         onOpen={() => handleOpenFile(product.warranty_doc_uri, product.warranty_doc_type)}
       />
 
@@ -226,92 +235,96 @@ export default function ProductDetailsScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: spacing.md, paddingBottom: 40 },
-  loader: { marginTop: spacing.xl },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  card: {
-    backgroundColor: colors.surfaceLowest,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.surfaceContainer,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  productPhoto: {
-    width: 68,
-    height: 68,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceContainer,
-  },
-  headerInfo: { flex: 1 },
-  meta: { ...typography.bodyMd, marginTop: 4 },
-  badgeWrap: { marginTop: spacing.sm },
-  sectionTitle: { ...typography.titleMd, marginBottom: spacing.sm },
-  detailRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-  },
-  detailLabel: { ...typography.bodySm },
-  detailValue: { ...typography.titleSm },
-  invoiceImage: {
-    width: '100%',
-    height: 200,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceContainer,
-    marginBottom: spacing.sm,
-  },
-  pdfBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceDim,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    marginBottom: spacing.sm,
-  },
-  pdfName: { ...typography.bodyMd, flex: 1, color: colors.onSurface },
-  tonalBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.primaryContainer,
-    borderRadius: radius.full,
-    paddingVertical: 11,
-  },
-  tonalBtnText: {
-    color: colors.onPrimaryContainer,
-    fontWeight: '600',
-    fontSize: 14,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  editBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    paddingVertical: 14,
-  },
-  editBtnText: { color: colors.onPrimary, fontWeight: '600', fontSize: 15 },
-  deleteBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.errorBg,
-    borderRadius: radius.full,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 14,
-  },
-  deleteBtnText: { color: colors.error, fontWeight: '600', fontSize: 15 },
-});
+const createStyles = (colors) =>
+  StyleSheet.create({
+    container: { padding: spacing.md, paddingBottom: 40, backgroundColor: colors.surface },
+    loader: { marginTop: spacing.xl },
+    center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+    card: {
+      backgroundColor: colors.surfaceLowest,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.surfaceContainer,
+      padding: spacing.md,
+      marginBottom: spacing.md,
+    },
+    headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+    productPhoto: {
+      width: 68,
+      height: 68,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceContainer,
+    },
+    headerInfo: { flex: 1 },
+    headline: { ...typography.headline, color: colors.onSurface },
+    meta: { ...typography.bodyMd, color: colors.onSurfaceVariant, marginTop: 4 },
+    badgeWrap: { marginTop: spacing.sm },
+    sectionTitle: { ...typography.titleMd, color: colors.onSurface, marginBottom: spacing.sm },
+    detailRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 6,
+    },
+    detailLabel: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    detailValue: { ...typography.titleSm, color: colors.onSurface },
+    notesText: { ...typography.bodyMd, color: colors.onSurfaceVariant },
+    emptyText: { ...typography.bodySm, color: colors.onSurfaceVariant },
+    invoiceImage: {
+      width: '100%',
+      height: 200,
+      borderRadius: radius.md,
+      backgroundColor: colors.surfaceContainer,
+      marginBottom: spacing.sm,
+    },
+    pdfBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: colors.surfaceDim,
+      padding: spacing.md,
+      borderRadius: radius.md,
+      marginBottom: spacing.sm,
+    },
+    pdfName: { ...typography.bodyMd, flex: 1, color: colors.onSurface },
+    tonalBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.primaryContainer,
+      borderRadius: radius.full,
+      paddingVertical: 11,
+    },
+    tonalBtnText: {
+      color: colors.onPrimaryContainer,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+    actionsRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    editBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      paddingVertical: 14,
+    },
+    editBtnText: { color: colors.onPrimary, fontWeight: '600', fontSize: 15 },
+    deleteBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.errorBg,
+      borderRadius: radius.full,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: 14,
+    },
+    deleteBtnText: { color: colors.error, fontWeight: '600', fontSize: 15 },
+  });

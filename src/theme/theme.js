@@ -1,4 +1,4 @@
-export const colors = {
+export const lightColors = {
   surface: '#FAF8F5',
   surfaceDim: '#F4F1EC',
   surfaceLowest: '#FFFFFF',
@@ -27,6 +27,37 @@ export const colors = {
   error: '#BA1A1A',
 };
 
+export const darkColors = {
+  surface: '#141311',
+  surfaceDim: '#1B1A17',
+  surfaceLowest: '#201F1C',
+  surfaceContainer: '#2A2824',
+  surfaceHigh: '#32302B',
+  surfaceHighest: '#3D3A34',
+  onSurface: '#EAE6DF',
+  onSurfaceVariant: '#BFC3CC',
+
+  primary: '#ACC8F4',
+  onPrimary: '#0E2D52',
+  primaryContainer: '#254267',
+  onPrimaryContainer: '#D8E2FF',
+
+  secondary: '#B6C9D8',
+  secondaryContainer: '#374955',
+  onSecondaryContainer: '#D2E5F5',
+
+  activeBg: '#1D3B20',
+  activeText: '#B7E1B9',
+  warningBg: '#4A2E0B',
+  warningText: '#FFDDB8',
+  expiredBg: '#302C28',
+  expiredText: '#D5CFC9',
+  errorBg: '#5C1919',
+  error: '#FFB4AB',
+};
+
+export const colors = lightColors;
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -44,11 +75,11 @@ export const radius = {
 };
 
 export const typography = {
-  headline: { fontSize: 24, fontWeight: '600', color: colors.onSurface },
-  titleLg: { fontSize: 20, fontWeight: '600', color: colors.onSurface },
-  titleMd: { fontSize: 16, fontWeight: '500', color: colors.onSurface },
-  titleSm: { fontSize: 14, fontWeight: '500', color: colors.onSurface },
-  bodyMd: { fontSize: 14, fontWeight: '400', color: colors.onSurfaceVariant },
-  bodySm: { fontSize: 12, fontWeight: '400', color: colors.onSurfaceVariant },
-  labelMd: { fontSize: 12, fontWeight: '500', color: colors.onSurface },
+  headline: { fontSize: 24, fontWeight: '600' },
+  titleLg: { fontSize: 20, fontWeight: '600' },
+  titleMd: { fontSize: 16, fontWeight: '500' },
+  titleSm: { fontSize: 14, fontWeight: '500' },
+  bodyMd: { fontSize: 14, fontWeight: '400' },
+  bodySm: { fontSize: 12, fontWeight: '400' },
+  labelMd: { fontSize: 12, fontWeight: '500' },
 };

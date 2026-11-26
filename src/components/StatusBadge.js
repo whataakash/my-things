@@ -1,14 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing } from '../theme/theme';
-
-const BADGE_STYLES = {
-  active: { bg: colors.activeBg, text: colors.activeText },
-  expiring: { bg: colors.warningBg, text: colors.warningText },
-  expired: { bg: colors.expiredBg, text: colors.expiredText },
-};
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing } from '../theme/theme';
 
 export default function StatusBadge({ status = 'active', label }) {
-  const palette = BADGE_STYLES[status] || BADGE_STYLES.active;
+  const { colors } = useTheme();
+
+  const palette = {
+    active: { bg: colors.activeBg, text: colors.activeText },
+    expiring: { bg: colors.warningBg, text: colors.warningText },
+    expired: { bg: colors.expiredBg, text: colors.expiredText },
+  }[status] || { bg: colors.activeBg, text: colors.activeText };
 
   return (
     <View style={[styles.badge, { backgroundColor: palette.bg }]}>

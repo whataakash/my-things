@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
@@ -23,7 +23,8 @@ import {
   pickInvoicePdf,
 } from '../services/invoiceStorage';
 import { scheduleWarrantyNotifications } from '../services/notificationService';
-import { colors, radius, spacing, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing, typography } from '../theme/theme';
 import {
   CATEGORIES,
   WARRANTY_PRESETS,
@@ -32,7 +33,7 @@ import {
   parseDateString,
 } from '../utils/warranty';
 
-function AttachmentSection({ label, file, onPick, onRemove, includePdf = true }) {
+function AttachmentSection({ label, file, onPick, onRemove, includePdf = true, colors, styles }) {
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -84,6 +85,9 @@ function AttachmentSection({ label, file, onPick, onRemove, includePdf = true })
 }
 
 export default function AddProductScreen({ navigation, route }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const productId = route.params?.productId;
   const isEditing = Boolean(productId);
 
@@ -271,6 +275,7 @@ export default function AddProductScreen({ navigation, route }) {
       <TextInput
         style={styles.input}
         placeholder="e.g. Sony WH-1000XM5"
+        placeholderTextColor={colors.onSurfaceVariant}
         value={name}
         onChangeText={setName}
       />
@@ -279,6 +284,7 @@ export default function AddProductScreen({ navigation, route }) {
       <TextInput
         style={styles.input}
         placeholder="e.g. Sony"
+        placeholderTextColor={colors.onSurfaceVariant}
         value={brand}
         onChangeText={setBrand}
       />
@@ -303,6 +309,7 @@ export default function AddProductScreen({ navigation, route }) {
       <TextInput
         style={styles.input}
         placeholder="Optional"
+        placeholderTextColor={colors.onSurfaceVariant}
         value={modelNumber}
         onChangeText={setModelNumber}
       />
@@ -313,15 +320,17 @@ export default function AddProductScreen({ navigation, route }) {
           <TextInput
             style={styles.input}
             placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.onSurfaceVariant}
             value={purchaseDate}
             onChangeText={handlePurchaseDateChange}
           />
         </View>
         <View style={styles.half}>
-          <Text style={styles.label}>Price (₹)</Text>
+          <Text style={styles.label}>Price ($)</Text>
           <TextInput
             style={styles.input}
             placeholder="0.00"
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="decimal-pad"
             value={purchasePrice}
             onChangeText={setPurchasePrice}
@@ -353,6 +362,7 @@ export default function AddProductScreen({ navigation, route }) {
           <TextInput
             style={styles.input}
             placeholder="e.g. 18"
+            placeholderTextColor={colors.onSurfaceVariant}
             keyboardType="number-pad"
             value={warrantyMonths}
             onChangeText={handleWarrantyMonthsChange}
@@ -363,6 +373,7 @@ export default function AddProductScreen({ navigation, route }) {
           <TextInput
             style={styles.input}
             placeholder="YYYY-MM-DD"
+            placeholderTextColor={colors.onSurfaceVariant}
             value={expiryDate}
             onChangeText={setExpiryDate}
           />
@@ -373,6 +384,7 @@ export default function AddProductScreen({ navigation, route }) {
       <TextInput
         style={styles.input}
         placeholder="https://manufacturer.com/warranty"
+        placeholderTextColor={colors.onSurfaceVariant}
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}
@@ -384,6 +396,8 @@ export default function AddProductScreen({ navigation, route }) {
         label="Product Photo (shown as item icon)"
         file={productImage}
         includePdf={false}
+        colors={colors}
+        styles={styles}
         onPick={(fn) => pickFileFor(productImage, originals.image, setProductImage, fn)}
         onRemove={() => removeFileFor(productImage, originals.image, setProductImage)}
       />
@@ -391,6 +405,8 @@ export default function AddProductScreen({ navigation, route }) {
       <AttachmentSection
         label="Invoice Attachment"
         file={invoice}
+        colors={colors}
+        styles={styles}
         onPick={(fn) => pickFileFor(invoice, originals.invoice, setInvoice, fn)}
         onRemove={() => removeFileFor(invoice, originals.invoice, setInvoice)}
       />
@@ -398,6 +414,8 @@ export default function AddProductScreen({ navigation, route }) {
       <AttachmentSection
         label="Warranty Document (PDF / Image)"
         file={warrantyDoc}
+        colors={colors}
+        styles={styles}
         onPick={(fn) => pickFileFor(warrantyDoc, originals.doc, setWarrantyDoc, fn)}
         onRemove={() => removeFileFor(warrantyDoc, originals.doc, setWarrantyDoc)}
       />
@@ -406,6 +424,7 @@ export default function AddProductScreen({ navigation, route }) {
       <TextInput
         style={[styles.input, styles.notesInput]}
         placeholder="Store name, serial number, or extra details..."
+        placeholderTextColor={colors.onSurfaceVariant}
         multiline
         value={notes}
         onChangeText={setNotes}
@@ -424,101 +443,103 @@ export default function AddProductScreen({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: spacing.md, paddingBottom: 40 },
-  label: {
-    ...typography.labelMd,
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
-  },
-  input: {
-    backgroundColor: colors.surfaceLowest,
-    borderWidth: 1,
-    borderColor: colors.surfaceHighest,
-    borderRadius: radius.md,
-    paddingHorizontal: 12,
-    height: 46,
-    color: colors.onSurface,
-    fontSize: 14,
-  },
-  notesInput: {
-    height: 90,
-    paddingTop: 12,
-    textAlignVertical: 'top',
-  },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  half: { flex: 1 },
-  chipGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.surfaceHighest,
-    backgroundColor: colors.surfaceLowest,
-  },
-  chipActive: {
-    backgroundColor: colors.secondaryContainer,
-    borderColor: colors.secondaryContainer,
-  },
-  chipText: { fontSize: 12, color: colors.onSurfaceVariant, fontWeight: '500' },
-  chipTextActive: { color: colors.onSecondaryContainer },
-  attachRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  attachBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: colors.surfaceContainer,
-    paddingVertical: 11,
-    borderRadius: radius.md,
-  },
-  attachText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors.primary,
-  },
-  previewCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.surfaceLowest,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.surfaceContainer,
-    padding: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  thumb: { width: 44, height: 44, borderRadius: radius.sm },
-  pdfIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surfaceContainer,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  invoiceName: { ...typography.bodyMd, flex: 1, color: colors.onSurface },
-  saveBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    paddingVertical: 15,
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  saveBtnDisabled: { opacity: 0.6 },
-  saveBtnText: { color: colors.onPrimary, fontSize: 15, fontWeight: '600' },
-});
+const createStyles = (colors) =>
+  StyleSheet.create({
+    container: { padding: spacing.md, paddingBottom: 40, backgroundColor: colors.surface },
+    label: {
+      ...typography.labelMd,
+      color: colors.onSurface,
+      marginTop: spacing.md,
+      marginBottom: spacing.xs,
+    },
+    input: {
+      backgroundColor: colors.surfaceLowest,
+      borderWidth: 1,
+      borderColor: colors.surfaceHighest,
+      borderRadius: radius.md,
+      paddingHorizontal: 12,
+      height: 46,
+      color: colors.onSurface,
+      fontSize: 14,
+    },
+    notesInput: {
+      height: 90,
+      paddingTop: 12,
+      textAlignVertical: 'top',
+    },
+    row: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+    },
+    half: { flex: 1 },
+    chipGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    chip: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.surfaceHighest,
+      backgroundColor: colors.surfaceLowest,
+    },
+    chipActive: {
+      backgroundColor: colors.secondaryContainer,
+      borderColor: colors.secondaryContainer,
+    },
+    chipText: { fontSize: 12, color: colors.onSurfaceVariant, fontWeight: '500' },
+    chipTextActive: { color: colors.onSecondaryContainer },
+    attachRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    attachBtn: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      backgroundColor: colors.surfaceContainer,
+      paddingVertical: 11,
+      borderRadius: radius.md,
+    },
+    attachText: {
+      fontSize: 13,
+      fontWeight: '500',
+      color: colors.primary,
+    },
+    previewCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      backgroundColor: colors.surfaceLowest,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.surfaceContainer,
+      padding: spacing.sm,
+      marginTop: spacing.sm,
+    },
+    thumb: { width: 44, height: 44, borderRadius: radius.sm },
+    pdfIcon: {
+      width: 44,
+      height: 44,
+      borderRadius: radius.sm,
+      backgroundColor: colors.surfaceContainer,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    invoiceName: { ...typography.bodyMd, flex: 1, color: colors.onSurface },
+    saveBtn: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      paddingVertical: 15,
+      alignItems: 'center',
+      marginTop: spacing.lg,
+    },
+    saveBtnDisabled: { opacity: 0.6 },
+    saveBtnText: { color: colors.onPrimary, fontSize: 15, fontWeight: '600' },
+  });

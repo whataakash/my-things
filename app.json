@@ -10,7 +10,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#FAF8F5"
     },
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },

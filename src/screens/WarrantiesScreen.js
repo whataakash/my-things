@@ -1,14 +1,18 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, SectionList, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import EmptyState from '../components/EmptyState';
 import ProductCard from '../components/ProductCard';
 import { getAllProducts } from '../db/productRepository';
-import { colors, spacing, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { spacing, typography } from '../theme/theme';
 import { getDaysRemaining, getWarrantyStatus } from '../utils/warranty';
 
 export default function WarrantiesScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -54,7 +58,7 @@ export default function WarrantiesScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Text style={typography.headline}>Warranties</Text>
+        <Text style={styles.headline}>Warranties</Text>
         <Text style={styles.subtitle}>Live tracking based on today&apos;s date</Text>
       </View>
 
@@ -91,15 +95,18 @@ export default function WarrantiesScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  header: { padding: spacing.md, paddingBottom: spacing.sm },
-  subtitle: { ...typography.bodySm, marginTop: 2 },
-  listContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
-  sectionTitle: {
-    ...typography.titleMd,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  loader: { marginTop: spacing.xl },
-});
+const createStyles = (colors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.surface },
+    header: { padding: spacing.md, paddingBottom: spacing.sm },
+    headline: { ...typography.headline, color: colors.onSurface },
+    subtitle: { ...typography.bodySm, color: colors.onSurfaceVariant, marginTop: 2 },
+    listContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.xl },
+    sectionTitle: {
+      ...typography.titleMd,
+      color: colors.onSurface,
+      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+    },
+    loader: { marginTop: spacing.xl },
+  });

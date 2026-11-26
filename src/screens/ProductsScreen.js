@@ -16,7 +16,8 @@ import EmptyState from '../components/EmptyState';
 import FloatingAddButton from '../components/FloatingAddButton';
 import ProductCard from '../components/ProductCard';
 import { getAllProducts } from '../db/productRepository';
-import { colors, radius, spacing, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing, typography } from '../theme/theme';
 import { CATEGORIES, getDaysRemaining } from '../utils/warranty';
 
 const SORT_OPTIONS = [
@@ -27,6 +28,9 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductsScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -88,7 +92,7 @@ export default function ProductsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Text style={typography.headline}>My Products</Text>
+        <Text style={styles.headline}>My Products</Text>
 
         <View style={styles.searchBox}>
           <Ionicons name="search-outline" size={18} color={colors.onSurfaceVariant} />
@@ -126,7 +130,7 @@ export default function ProductsScreen({ navigation }) {
         </ScrollView>
 
         <View style={styles.toolbar}>
-          <Text style={typography.bodySm}>
+          <Text style={styles.countText}>
             Showing {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}
           </Text>
           <TouchableOpacity
@@ -173,69 +177,75 @@ export default function ProductsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  header: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surfaceContainer,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    height: 44,
-    marginTop: spacing.md,
-    gap: spacing.sm,
-  },
-  searchInput: {
-    flex: 1,
-    color: colors.onSurface,
-    fontSize: 14,
-  },
-  chipRow: {
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  chip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    borderColor: colors.surfaceHighest,
-    backgroundColor: colors.surface,
-  },
-  chipActive: {
-    backgroundColor: colors.secondaryContainer,
-    borderColor: colors.secondaryContainer,
-  },
-  chipText: {
-    fontSize: 12,
-    fontWeight: '500',
-    color: colors.onSurfaceVariant,
-  },
-  chipTextActive: {
-    color: colors.onSecondaryContainer,
-  },
-  toolbar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: spacing.sm,
-  },
-  sortBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  sortText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.primary,
-  },
-  listContent: {
-    paddingHorizontal: spacing.md,
-    paddingBottom: 96,
-  },
-  loader: { marginTop: spacing.xl },
-});
+const createStyles = (colors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.surface },
+    header: { paddingHorizontal: spacing.md, paddingTop: spacing.md },
+    headline: { ...typography.headline, color: colors.onSurface },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: colors.surfaceContainer,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      height: 44,
+      marginTop: spacing.md,
+      gap: spacing.sm,
+    },
+    searchInput: {
+      flex: 1,
+      color: colors.onSurface,
+      fontSize: 14,
+    },
+    chipRow: {
+      gap: spacing.sm,
+      paddingVertical: spacing.sm,
+    },
+    chip: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.full,
+      borderWidth: 1,
+      borderColor: colors.surfaceHighest,
+      backgroundColor: colors.surface,
+    },
+    chipActive: {
+      backgroundColor: colors.secondaryContainer,
+      borderColor: colors.secondaryContainer,
+    },
+    chipText: {
+      fontSize: 12,
+      fontWeight: '500',
+      color: colors.onSurfaceVariant,
+    },
+    chipTextActive: {
+      color: colors.onSecondaryContainer,
+    },
+    toolbar: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingBottom: spacing.sm,
+    },
+    countText: {
+      ...typography.bodySm,
+      color: colors.onSurfaceVariant,
+    },
+    sortBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingVertical: 4,
+      paddingHorizontal: 8,
+    },
+    sortText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: colors.primary,
+    },
+    listContent: {
+      paddingHorizontal: spacing.md,
+      paddingBottom: 96,
+    },
+    loader: { marginTop: spacing.xl },
+  });

@@ -1,11 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, TouchableOpacity } from 'react-native';
-import { colors, radius, spacing } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing } from '../theme/theme';
 
 export default function FloatingAddButton({ onPress }) {
+  const { colors } = useTheme();
+
   return (
     <TouchableOpacity
-      style={styles.fab}
+      style={[styles.fab, { backgroundColor: colors.primaryContainer }]}
       onPress={onPress}
       activeOpacity={0.85}
       accessibilityLabel="Add Product"
@@ -23,7 +26,6 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radius.lg,
-    backgroundColor: colors.primaryContainer,
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,

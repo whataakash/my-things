@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -14,7 +14,8 @@ import EmptyState from '../components/EmptyState';
 import FloatingAddButton from '../components/FloatingAddButton';
 import ProductCard from '../components/ProductCard';
 import { getAllProducts } from '../db/productRepository';
-import { colors, radius, spacing, typography } from '../theme/theme';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, spacing, typography } from '../theme/theme';
 import { getWarrantyStatus } from '../utils/warranty';
 
 function getGreeting() {
@@ -25,6 +26,9 @@ function getGreeting() {
 }
 
 export default function DashboardScreen({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -69,7 +73,7 @@ export default function DashboardScreen({ navigation }) {
           />
           <View>
             <Text style={styles.greeting}>{getGreeting()}</Text>
-            <Text style={typography.headline}>My Things</Text>
+            <Text style={styles.headline}>My Things</Text>
           </View>
         </View>
 
@@ -113,7 +117,7 @@ export default function DashboardScreen({ navigation }) {
             {expiringList.length > 0 ? (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
-                  <Text style={typography.titleLg}>Expiring Soon</Text>
+                  <Text style={styles.sectionTitle}>Expiring Soon</Text>
                   <TouchableOpacity onPress={() => navigation.navigate('Warranties')}>
                     <Text style={styles.link}>View all</Text>
                   </TouchableOpacity>
@@ -133,7 +137,7 @@ export default function DashboardScreen({ navigation }) {
 
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={typography.titleLg}>Recently Added</Text>
+                <Text style={styles.sectionTitle}>Recently Added</Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Things')}>
                   <Text style={styles.link}>See all ({products.length})</Text>
                 </TouchableOpacity>
@@ -157,67 +161,74 @@ export default function DashboardScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.surface },
-  scroll: { padding: spacing.md, paddingBottom: 96 },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  logo: {
-    width: 44,
-    height: 36,
-    borderRadius: radius.sm,
-  },
-  greeting: { ...typography.bodyMd, marginBottom: 2 },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: colors.surfaceLowest,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.surfaceContainer,
-    padding: spacing.md,
-  },
-  statValue: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  statLabel: {
-    ...typography.bodySm,
-    marginTop: 2,
-  },
-  section: {
-    marginBottom: spacing.lg,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  link: {
-    ...typography.labelMd,
-    color: colors.primary,
-  },
-  primaryBtn: {
-    backgroundColor: colors.primary,
-    borderRadius: radius.full,
-    paddingVertical: 14,
-    alignItems: 'center',
-  },
-  primaryBtnText: {
-    color: colors.onPrimary,
-    fontWeight: '600',
-    fontSize: 15,
-  },
-  loader: { marginTop: spacing.xl },
-  errorText: { color: colors.error, textAlign: 'center', marginTop: spacing.lg },
-});
+const createStyles = (colors) =>
+  StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.surface },
+    scroll: { padding: spacing.md, paddingBottom: 96 },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    logo: {
+      width: 44,
+      height: 36,
+      borderRadius: radius.sm,
+    },
+    greeting: { ...typography.bodyMd, color: colors.onSurfaceVariant, marginBottom: 2 },
+    headline: { ...typography.headline, color: colors.onSurface },
+    statsRow: {
+      flexDirection: 'row',
+      gap: spacing.sm,
+      marginTop: spacing.md,
+      marginBottom: spacing.lg,
+    },
+    statCard: {
+      flex: 1,
+      backgroundColor: colors.surfaceLowest,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.surfaceContainer,
+      padding: spacing.md,
+    },
+    statValue: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: colors.primary,
+    },
+    statLabel: {
+      ...typography.bodySm,
+      color: colors.onSurfaceVariant,
+      marginTop: 2,
+    },
+    section: {
+      marginBottom: spacing.lg,
+    },
+    sectionHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+    },
+    sectionTitle: {
+      ...typography.titleLg,
+      color: colors.onSurface,
+    },
+    link: {
+      ...typography.labelMd,
+      color: colors.primary,
+    },
+    primaryBtn: {
+      backgroundColor: colors.primary,
+      borderRadius: radius.full,
+      paddingVertical: 14,
+      alignItems: 'center',
+    },
+    primaryBtnText: {
+      color: colors.onPrimary,
+      fontWeight: '600',
+      fontSize: 15,
+    },
+    loader: { marginTop: spacing.xl },
+    errorText: { color: colors.error, textAlign: 'center', marginTop: spacing.lg },
+  });

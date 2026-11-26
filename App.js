@@ -4,22 +4,41 @@ import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getDatabase } from './src/db/database';
+import { getSettings } from './src/db/settingsRepository';
 import AppNavigator from './src/navigation/AppNavigator';
 import { setupNotifications } from './src/services/notificationService';
-import { colors, radius, spacing, typography } from './src/theme/theme';
+import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { darkColors, lightColors, radius, spacing, typography } from './src/theme/theme';
+
+function MainApp() {
+  const { themeMode } = useTheme();
+  return (
+    <SafeAreaProvider>
+      <NavigationContainer>
+        <StatusBar style={themeMode === 'dark' ? 'light' : 'dark'} />
+        <AppNavigator />
+      </NavigationContainer>
+    </SafeAreaProvider>
+  );
+}
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  const [initialMode, setInitialMode] = useState('light');
 
   useEffect(() => {
     let mounted = true;
     async function init() {
       try {
-        await Promise.allSettled([
-          getDatabase(),
+        await getDatabase();
+        const [settingsResult] = await Promise.allSettled([
+          getSettings(),
           setupNotifications(),
           new Promise((resolve) => setTimeout(resolve, 1100)),
         ]);
+        if (mounted && settingsResult.status === 'fulfilled') {
+          setInitialMode(settingsResult.value.themeMode || 'light');
+        }
       } finally {
         if (mounted) setReady(true);
       }
@@ -31,34 +50,33 @@ export default function App() {
   }, []);
 
   if (!ready) {
+    const splashColors = initialMode === 'dark' ? darkColors : lightColors;
     return (
-      <View style={styles.splash}>
-        <StatusBar style="dark" />
+      <View style={[styles.splash, { backgroundColor: splashColors.surface }]}>
+        <StatusBar style={initialMode === 'dark' ? 'light' : 'dark'} />
         <Image
           source={require('./assets/logo-mythings.jpg')}
           style={styles.splashLogo}
           resizeMode="contain"
         />
-        <Text style={styles.splashTitle}>My Things</Text>
-        <Text style={styles.splashSubtitle}>Your offline warranty &amp; invoice vault</Text>
+        <Text style={[styles.splashTitle, { color: splashColors.primary }]}>My Things</Text>
+        <Text style={[styles.splashSubtitle, { color: splashColors.onSurfaceVariant }]}>
+          Your offline warranty &amp; invoice vault
+        </Text>
       </View>
     );
   }
 
   return (
-    <SafeAreaProvider>
-      <NavigationContainer>
-        <StatusBar style="dark" />
-        <AppNavigator />
-      </NavigationContainer>
-    </SafeAreaProvider>
+    <ThemeProvider initialMode={initialMode}>
+      <MainApp />
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
   splash: {
     flex: 1,
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -71,7 +89,6 @@ const styles = StyleSheet.create({
   },
   splashTitle: {
     ...typography.headline,
-    color: colors.primary,
   },
   splashSubtitle: {
     ...typography.bodySm,
